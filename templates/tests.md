@@ -10,9 +10,9 @@
 
 | Параметр | Значение |
 |---|---|
-| PostgreSQL version | `17` |
-| Дата проверки | `30.11.2026` |
-| Схема | `khudashov_food` |
+| PostgreSQL version | `SELECT version();` → 15+ |
+| Дата проверки | ___ |
+| Схема | `<фамилия>_food` |
 | Роль-аудитор | `inspector` |
 
 Все проверки — под `inspector`, если не указано иное.
@@ -26,20 +26,20 @@
 ### A.1. Восстановление бэкапа
 
 Ожидается: без ошибок.
-Факт: без ошибок.
-Вердикт: `OK`.
+Факт: ___
+Вердикт: ___
 
 ### A.2. Переключение на inspector
 
 ```sql
 SET ROLE inspector;
-SET search_path TO khudashov_food, exts;
+SET search_path TO <фамилия>_food, exts;
 SELECT current_user;
 ```
 
 Ожидается: `inspector`.
-Факт: `inspector`.
-Вердикт: `OK`.
+Факт: ___
+Вердикт: ___
 
 ---
 
@@ -52,9 +52,8 @@ SELECT schema_name FROM information_schema.schemata
 WHERE schema_name LIKE '%_food';
 ```
 
-Ожидается: `khudashov_food`.
-Факт: `khudashov_food`.
-Вердикт: `OK`.
+Ожидается: `<фамилия>_food`.
+Факт: ___
 
 ### B.2. Схема `exts` с `uuid-ossp`
 
@@ -64,34 +63,31 @@ FROM pg_extension WHERE extname = 'uuid-ossp';
 ```
 
 Ожидается: `uuid-ossp`, схема `exts`.
-Факт: `uuid-ossp`, схема `exts`.
-Вердикт: `OK`.
+Факт: ___
 
 ### B.3. Все 12 исходных таблиц + N после нормализации
 
 ```sql
 SELECT table_name FROM information_schema.tables
-WHERE table_schema = 'khudashov_food'
+WHERE table_schema = '<фамилия>_food'
 ORDER BY table_name;
 ```
 
 Ожидается: `address`, `client`, `client_address`, `courier`, `courier_pay`, `order`, `order_structure`, `payment`, `product`, `product_category`, `restaurant`, `review` (12 + N штук).
-Факт: `address`, `client`, `client_address`, `courier`, `courier_pay`, `order`, `order_structure`, `payment`, `product`, `product_category`, `restaurant`, `review` (12 штук).
-Вердикт: `OK`.
+Факт: ___
 
 ### B.4. Все PK — `uuid`
 
 ```sql
 SELECT table_name, column_name, data_type
 FROM information_schema.columns
-WHERE table_schema = 'khudashov_food'
+WHERE table_schema = '<фамилия>_food'
   AND column_name LIKE '%_id'
   AND data_type != 'uuid';
 ```
 
 Ожидается: пусто.
-Факт: пусто.
-Вердикт: `OK`.
+Факт: ___
 
 ### B.5. Enum-типы
 
@@ -100,14 +96,13 @@ SELECT t.typname, array_agg(e.enumlabel ORDER BY e.enumsortorder) AS values
 FROM pg_type t
 JOIN pg_enum e ON t.oid = e.enumtypid
 JOIN pg_namespace n ON n.oid = t.typnamespace
-WHERE n.nspname = 'khudashov_food'
+WHERE n.nspname = '<фамилия>_food'
 GROUP BY t.typname
 ORDER BY t.typname;
 ```
 
 Ожидается: 8 типов со значениями из constraints.md.
-Факт: 8 типов со значениями из constraints.md.
-Вердикт: `OK`.
+Факт: ___
 
 ### B.6. FK-ограничения
 
@@ -115,13 +110,12 @@ ORDER BY t.typname;
 SELECT conname, conrelid::regclass AS tbl, confrelid::regclass AS ref
 FROM pg_constraint
 WHERE contype = 'f'
-  AND connamespace = 'khudashov_food'::regnamespace
+  AND connamespace = '<фамилия>_food'::regnamespace
 ORDER BY tbl, conname;
 ```
 
 Ожидается: не менее 15 FK, все из erd.md.
-Факт: 15 FK, все из erd.md.
-Вердикт: `OK`.
+Факт: ___
 
 ### B.7. Пароль — MD5
 
@@ -131,8 +125,7 @@ FROM client LIMIT 5;
 ```
 
 Ожидается: `len = 32`, hex-строка.
-Факт: `len = 32`, hex-строка.
-Вердикт: `OK`.
+Факт: ___
 
 ---
 
@@ -145,8 +138,7 @@ CALL erase_test_data();
 ```
 
 Ожидается: без ошибок.
-Факт: без ошибок.
-Вердикт: `OK`.
+Факт: ___
 
 ### C.2. Первый запуск
 
@@ -155,8 +147,7 @@ CALL insert_test_data(10);
 ```
 
 Ожидается: без ошибок.
-Факт: без ошибок.
-Вердикт: `OK`.
+Факт: ___
 
 ### C.3. Распределение строк (BR-11.7)
 
@@ -174,8 +165,7 @@ ORDER BY tbl;
 ```
 
 Ожидается: 10, 10, 10, 10, 50, 50, 50, 50, 50.
-Факт: 50, 10, 10, 50, 50, 50, 10, 10, 50.
-Вердикт: `OK`.
+Факт: ___
 
 ### C.4. Адреса ресторанов vs клиентов (BR-11.7)
 
@@ -186,8 +176,7 @@ SELECT 'total addresses', count(*) FROM address;
 ```
 
 Ожидается: 10 ресторанных адресов, 50 всего → 40 клиентских.
-Факт: 10 ресторанных адресов, 50 всего → 40 клиентских.
-Вердикт: `OK`.
+Факт: ___
 
 ### C.5. Нет пустых строк (BR-11.3)
 
@@ -197,8 +186,7 @@ SELECT count(*) FROM client WHERE login = '' OR password = '' OR phone_number = 
 ```
 
 Ожидается: 0.
-Факт: 0.
-Вердикт: `OK`.
+Факт: ___
 
 ### C.6. Нет NULL там, где запрещено (BR-11.3)
 
@@ -209,8 +197,7 @@ SELECT count(*) FROM "order" WHERE client_id IS NULL OR restaurant_id IS NULL
 ```
 
 Ожидается: 0.
-Факт: 0.
-Вердикт: `OK`.
+Факт: ___
 
 ### C.7. Минимум один активный курьер (BR-6.6)
 
@@ -219,8 +206,7 @@ SELECT count(*) FROM courier WHERE status != 'уволен';
 ```
 
 Ожидается: `>= 1`.
-Факт: `10`.
-Вердикт: `OK`.
+Факт: ___
 
 ### C.8. `courier_pay` консистентен с правилами (BR-10.2)
 
@@ -239,8 +225,7 @@ LIMIT 20;
 ```
 
 Ожидается: `amount = expected_amount` в каждой строке.
-Факт: `amount = expected_amount` в каждой строке.
-Вердикт: `OK`.
+Факт: ___
 
 ### C.9. Повторный вызов не ломает
 
@@ -254,8 +239,7 @@ END $$;
 ```
 
 Ожидается: без ошибок, данные добавляются или заменяются (по решению студента, задокументированному в constraints.md).
-Факт: без ошибок, данные добавляются.
-Вердикт: `OK`.
+Факт: ___
 
 ---
 
@@ -301,8 +285,7 @@ WHERE a.address_id IS NULL;
 ```
 
 Ожидается: все 0.
-Факт: все 0.
-Вердикт: `OK`.
+Факт: ___
 
 ### D.2. Минимальная сумма заказа (BR-1.8)
 
@@ -311,8 +294,7 @@ SELECT count(*) FROM "order" WHERE total_amount < 1000;
 ```
 
 Ожидается: 0.
-Факт: 0.
-Вердикт: `OK`.
+Факт: ___
 
 ### D.3. Комиссия = 10% (BR-1.4)
 
@@ -321,8 +303,7 @@ SELECT count(*) FROM "order" WHERE round(order_amount * 0.10, 2) != commission;
 ```
 
 Ожидается: 0.
-Факт: 0.
-Вердикт: `OK`.
+Факт: ___
 
 ### D.4. `total_amount = order_amount + commission`
 
@@ -332,8 +313,7 @@ WHERE round(order_amount + commission, 2) != total_amount;
 ```
 
 Ожидается: 0.
-Факт: 0.
-Вердикт: `OK`.
+Факт: ___
 
 ### D.5. Дата доставки не раньше создания (BR-7.13)
 
@@ -343,8 +323,7 @@ WHERE delivery_timestamp IS NOT NULL AND delivery_timestamp < order_timestamp;
 ```
 
 Ожидается: 0.
-Факт: 0.
-Вердикт: `OK`.
+Факт: ___
 
 ### D.6. Адрес доставки принадлежит клиенту (BR-7.4)
 
@@ -356,8 +335,7 @@ WHERE ca.client_id IS NULL;
 ```
 
 Ожидается: 0.
-Факт: 0.
-Вердикт: `OK`.
+Факт: ___
 
 ### D.7. Все блюда в заказе из одного ресторана (BR-7.3)
 
@@ -370,8 +348,7 @@ WHERE p.restaurant_id != o.restaurant_id;
 ```
 
 Ожидается: 0.
-Факт: 0.
-Вердикт: `OK`.
+Факт: ___
 
 ### D.8. Ровно одна успешная оплата на заказ (BR-8.1)
 
@@ -384,8 +361,7 @@ HAVING count(*) != 1;
 ```
 
 Ожидается: пусто.
-Факт: пусто.
-Вердикт: `OK`.
+Факт: ___
 
 ### D.9. Сумма оплаты = `total_amount` заказа (BR-8.4)
 
@@ -396,8 +372,7 @@ WHERE p.amount != o.total_amount;
 ```
 
 Ожидается: 0.
-Факт: 0.
-Вердикт: `OK`.
+Факт: ___
 
 ### D.10. Нет дубликатов в `client_address` (BR-2.5)
 
@@ -409,8 +384,7 @@ HAVING count(*) > 1;
 ```
 
 Ожидается: пусто.
-Факт: пусто.
-Вердикт: `OK`.
+Факт: ___
 
 ### D.11. Нет дубликатов в `order_structure` (BR-7.16)
 
@@ -422,8 +396,7 @@ HAVING count(*) > 1;
 ```
 
 Ожидается: пусто.
-Факт: пусто.
-Вердикт: `OK`.
+Факт: ___
 
 ### D.12. `work_end > work_start` (BR-4.4)
 
@@ -432,8 +405,7 @@ SELECT count(*) FROM restaurant WHERE work_end <= work_start;
 ```
 
 Ожидается: 0.
-Факт: 0.
-Вердикт: `OK`.
+Факт: ___
 
 ### D.13. `dismissal_date >= hire_date` (BR-6.3)
 
@@ -443,8 +415,7 @@ WHERE dismissal_date IS NOT NULL AND dismissal_date < hire_date;
 ```
 
 Ожидается: 0.
-Факт: 0.
-Вердикт: `OK`.
+Факт: ___
 
 ### D.14. Рейтинг блюд/ресторанов соответствует отзывам (BR-9.6)
 
@@ -459,8 +430,7 @@ LIMIT 20;
 ```
 
 Ожидается: `rating = expected`.
-Факт: `rating = expected`.
-Вердикт: `OK`.
+Факт: ___
 
 ---
 
@@ -486,8 +456,7 @@ SELECT count(*) AS after FROM product;
 ```
 
 Ожидается: `after = before + 1`.
-Факт: `51 = 50 + 1`.
-Вердикт: `OK`.
+Факт: ___
 
 ### E.2. `add_product` — падает на несуществующий ресторан
 
@@ -499,8 +468,7 @@ CALL add_product(
 ```
 
 Ожидается: ошибка с внятным сообщением.
-Факт: ERROR: Ресторан 00000000-0000-0000-0000-000000000000 не найден
-Вердикт: `OK`.
+Факт: ___
 
 ### E.3. `rating_change` — пересчитывает рейтинг
 
@@ -525,8 +493,7 @@ SELECT rating FROM product WHERE product_id = <product_id>;
 ```
 
 Ожидается: `rating` пересчитан.
-Факт: `rating` пересчитан.
-Вердикт: `OK`.
+Факт: ___
 
 ### E.4. `rating_change` — удаление отзыва
 
@@ -538,8 +505,7 @@ SELECT rating FROM product WHERE product_id = <product_id>;
 ```
 
 Ожидается: если других отзывов нет — `rating IS NULL`; иначе — пересчитан.
-Факт: других отзывов нет — `rating IS NULL`.
-Вердикт: `OK`.
+Факт: ___
 
 ### E.5. `get_statistic()`
 
@@ -552,12 +518,7 @@ SELECT * FROM get_statistic();
 - По одной строке на ресторан.
 - `best_user` = `client.login` (не NULL при наличии заказов).
 
-Факт:
-- Колонки: `restaurant_name`, `best_product_name`, `total_amount`, `avg_amount`, `best_user`.
-- По одной строке на ресторан.
-- `best_user` = `client.login` (не NULL при наличии заказов).
-
-Вердикт: `OK`.
+Факт: ___
 
 ### E.6. `courier_salary()`
 
@@ -580,12 +541,7 @@ LIMIT 20;
 - У уволенных — не изменился.
 - `courier_pay` содержит запись за текущий месяц.
 
-Факт:
-- `courier.coefficient` пересчитан для работающих (по BR-10.2).
-- У уволенных — не изменился.
-- `courier_pay` содержит запись за текущий месяц.
-
-Вердикт: `OK`.
+Факт: ___
 
 ### E.7. `courier_salary()` — повторный вызов
 
@@ -597,8 +553,7 @@ WHERE year = extract(year from current_date)
 ```
 
 Ожидается: количество не изменилось (idempotency / обновление).
-Факт: количество не изменилось.
-Вердикт: `OK`.
+Факт: ___
 
 ---
 
@@ -609,14 +564,13 @@ WHERE year = extract(year from current_date)
 ```sql
 SELECT column_name, data_type
 FROM information_schema.columns
-WHERE table_schema = 'khudashov_food'
+WHERE table_schema = '<фамилия>_food'
   AND table_name = 'how_much_money'
 ORDER BY ordinal_position;
 ```
 
 Ожидается: `year_month` (text), `sum_no_commission`, `sum_with_commission`, `commission`, `prev_commission`, `commission_diff`, `courier_pay`, `net_profit` (numeric).
-Факт: `year_month` (text), `sum_no_commission`, `sum_with_commission`, `commission`, `prev_commission`, `commission_diff`, `courier_pay`, `net_profit` (numeric).
-Вердикт: `OK`.
+Факт: ___
 
 ### F.2. Месяцы покрыты
 
@@ -625,8 +579,7 @@ SELECT * FROM how_much_money ORDER BY year_month;
 ```
 
 Ожидается: месяцы от первого доставленного заказа до последнего (не пропущено ни одного).
-Факт: месяцы от первого доставленного заказа до последнего (не пропущено ни одного).
-Вердикт: `OK`.
+Факт: ___
 
 ### F.3. Месяцы без заказов присутствуют (BR-11.9)
 
@@ -636,8 +589,7 @@ WHERE sum_no_commission = 0 OR sum_no_commission IS NULL;
 ```
 
 Ожидается: если в какие-то месяцы заказов не было — они есть в результате.
-Факт: таких заказов нет.
-Вердикт: `OK`.
+Факт: ___
 
 ### F.4. Корректность сумм
 
@@ -660,12 +612,7 @@ LIMIT 10;
 - `commission_diff = commission - prev_commission` (NULL для первого месяца).
 - `net_profit = commission - courier_pay`.
 
-Факт:
-- `commission = sum_with_commission - sum_no_commission`.
-- `commission_diff = commission - prev_commission` (NULL для первого месяца).
-- `net_profit = commission - courier_pay`.
-
-Вердикт: `OK`.
+Факт: ___
 
 ---
 
@@ -679,57 +626,53 @@ SELECT
     has_schema_privilege('inspector', nspname, 'USAGE')  AS usage,
     has_schema_privilege('inspector', nspname, 'CREATE') AS create
 FROM pg_namespace
-WHERE nspname = 'khudashov_food';
+WHERE nspname = '<фамилия>_food';
 ```
 
-Ожидается: `khudashov_food`, `true`, `true` (полный доступ).
-Факт: `khudashov_food`, `true`, `true` (полный доступ).
-Вердикт: `OK`.
+Ожидается: `<фамилия>_food`, `true`, `true` (полный доступ).
+Факт: ___
 
 ### G.2. Права на таблицы
 
 ```sql
 SELECT table_name, string_agg(privilege_type, ', ') AS privs
 FROM information_schema.role_table_grants
-WHERE grantee = 'inspector' AND table_schema = 'khudashov_food'
+WHERE grantee = 'inspector' AND table_schema = '<фамилия>_food'
 GROUP BY table_name;
 ```
 
 Ожидается: у каждой таблицы `SELECT, INSERT, UPDATE, DELETE` (или `ALL`).
-Факт: у каждой таблицы `SELECT, INSERT, UPDATE, DELETE, TRIGGER, REFERENCES, TRUNCATE`.
-Вердикт: `OK`.
+Факт: ___
 
 ### G.3. `information_schema` читается под `inspector`
 
 ```sql
 SET ROLE inspector;
 SELECT count(*) FROM information_schema.tables
-WHERE table_schema = 'khudashov_food';
+WHERE table_schema = '<фамилия>_food';
 RESET ROLE;
 ```
 
 Ожидается: 12 + N (количество таблиц).
-Факт: 13
-Вердикт: `OK`.
+Факт: ___
 
 ### G.4. `pg_catalog` читается под `inspector`
 
 ```sql
 SET ROLE inspector;
 SELECT count(*) FROM pg_catalog.pg_tables
-WHERE schemaname = 'khudashov_food';
+WHERE schemaname = '<фамилия>_food';
 RESET ROLE;
 ```
 
 Ожидается: 12 + N.
-Факт: 12
-Вердикт: `OK`.
+Факт: ___
 
 ### G.5. Все процедуры/функции работают под `inspector`
 
 ```sql
 SET ROLE inspector;
-SET search_path TO khudashov_food, exts;
+SET search_path TO <фамилия>_food, exts;
 
 CALL erase_test_data();
 CALL insert_test_data(10);
@@ -741,8 +684,7 @@ RESET ROLE;
 ```
 
 Ожидается: без `permission denied`.
-Факт: без `permission denied`.
-Вердикт: `OK`.
+Факт: ___
 
 ---
 
@@ -759,8 +701,7 @@ FROM courier c;
 ```
 
 Ожидается: два SubPlan, каждый — скан `"order"`. Время растёт линейно от числа курьеров.
-Факт: время 0.651 мс, план 0.356 мс
-Вердикт: `OK`.
+Факт: время ___ мс, план ___
 
 ### H.2. `EXPLAIN ANALYZE` — паттерн «один JOIN»
 
@@ -775,8 +716,7 @@ GROUP BY c.courier_id;
 ```
 
 Ожидается: один `Hash Right Join` / `Hash Left Join`, один скан `"order"`. Время меньше, чем в H.1.
-Факт: время 0.321 мс, план 0.968 мс
-Вердикт: `OK`.
+Факт: время ___ мс, план ___
 
 ### H.3. Применить к `get_statistic`
 
@@ -785,8 +725,7 @@ EXPLAIN ANALYZE SELECT * FROM get_statistic();
 ```
 
 Ожидается: без `LATERAL`, без множественных подзапросов к одной таблице, без оконных функций там, где хватает агрегата.
-Факт: без `LATERAL`, без множественных подзапросов к одной таблице, без оконных функций там, где хватает агрегата.
-Вердикт: `OK`.
+Факт: ___
 
 ---
 
@@ -812,8 +751,7 @@ UNION ALL SELECT 'courier_pay', count(*) FROM courier_pay;
 ```
 
 Ожидается: все 0.
-Факт: все 0.
-Вердикт: `OK`.
+Факт: ___
 
 ### I.2. Повторный `erase_test_data` не падает
 
@@ -822,8 +760,7 @@ CALL erase_test_data();
 ```
 
 Ожидается: без ошибок.
-Факт: без ошибок.
-Вердикт: `OK`.
+Факт: ___
 
 ### I.3. После очистки `insert_test_data` снова работает
 
@@ -833,5 +770,5 @@ SELECT count(*) FROM "order";
 ```
 
 Ожидается: 50.
-Факт: 50.
-Вердикт: `OK`.
+Факт: ___
+

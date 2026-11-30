@@ -1,0 +1,27 @@
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'inspector') THEN
+        CREATE ROLE inspector LOGIN PASSWORD 'NetoSQL2025';
+    ELSE
+        ALTER ROLE inspector WITH LOGIN PASSWORD 'NetoSQL2025';
+    END IF;
+END
+$$;
+
+GRANT ALL PRIVILEGES ON SCHEMA khudashov_food TO inspector;
+GRANT USAGE ON SCHEMA exts TO inspector;
+GRANT USAGE ON SCHEMA information_schema TO inspector;
+GRANT USAGE ON SCHEMA pg_catalog TO inspector;
+GRANT EXECUTE ON FUNCTION exts.uuid_generate_v4() TO inspector;
+
+GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA khudashov_food TO inspector;
+GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA khudashov_food TO inspector;
+GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA khudashov_food TO inspector;
+GRANT EXECUTE ON ALL PROCEDURES IN SCHEMA khudashov_food TO inspector;
+
+ALTER DEFAULT PRIVILEGES IN SCHEMA khudashov_food
+    GRANT ALL PRIVILEGES ON TABLES TO inspector;
+ALTER DEFAULT PRIVILEGES IN SCHEMA khudashov_food
+    GRANT ALL PRIVILEGES ON SEQUENCES TO inspector;
+ALTER DEFAULT PRIVILEGES IN SCHEMA khudashov_food
+    GRANT EXECUTE ON FUNCTIONS TO inspector;
